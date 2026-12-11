@@ -12,7 +12,7 @@
 - Muhammad Aun Anis (24P-3017)
 - Abdul Saboor Khan (24P-3006)
 
-> **Document status:** This is the complete academic report source. Binary DOCX and PDF generation was not possible in the current environment because no document-generation library, Markdown converter, office suite, or Python runtime was available. The generation instructions and script are provided in `report/generate_report.py`. Unexecuted tests, unperformed deployment, absent screenshots, uncompleted reviews, and contribution confirmation are never presented as completed work.
+> **Document status:** This is the complete academic report source. A 56-page PDF was generated locally from this source using the repository's offline ImageMagick fallback renderer. DOCX generation remains unavailable in the current environment. Unexecuted tests, unperformed deployment, absent screenshots, uncompleted reviews, and contribution confirmation are never presented as completed work.
 
 ---
 
@@ -1102,4 +1102,3 @@ Before final submission, the group should:
 6. Render Mermaid diagrams and verify captions, numbering, and references.
 7. Generate DOCX and PDF from this source and check that both have identical content, A4 pages, black-and-white general formatting, page numbers, and a final page count between 50 and 60.
 8. Add a group-approved license if required.
-

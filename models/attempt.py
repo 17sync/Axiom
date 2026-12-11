@@ -46,7 +46,7 @@ def submit(attempt_id):
     score = sum(row["marks"] for row in questions if answers.get(row["question_id"]) == row["correct_option"])
     total = sum(row["marks"] for row in questions)
     percentage = (score / total * 100) if total else 0
-    status = "expired" if _now() > datetime.fromisoformat(attempt["deadline_at"]) else "submitted"
+    status = "expired" if _now() >= datetime.fromisoformat(attempt["deadline_at"]) else "submitted"
     db.execute("UPDATE attempts SET status = ?, score = ?, percentage = ?, submitted_at = ? WHERE id = ? AND status = 'in_progress'", (status, score, percentage, _now().isoformat(timespec="seconds"), attempt_id))
     db.commit()
     return get(attempt_id)

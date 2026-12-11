@@ -1,6 +1,6 @@
 """Student dashboard and attempt routes."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, render_template, session
 
 from models import attempt, quiz
 from routes.common import roles_required

@@ -49,6 +49,10 @@ def save_answer(attempt_id):
     question_id = data.get("question_id")
     if selected not in {"A", "B", "C", "D"} or not question_id:
         return jsonify(error="Invalid answer."), 400
+    try:
+        question_id = int(question_id)
+    except (TypeError, ValueError):
+        return jsonify(error="Invalid question."), 400
     allowed = get_db().execute("SELECT 1 FROM quiz_questions WHERE quiz_id = ? AND question_id = ?", (item["quiz_id"], question_id)).fetchone()
     if not allowed:
         return jsonify(error="Invalid question."), 400
@@ -62,6 +66,7 @@ def submit(attempt_id):
     item = attempt.get(attempt_id)
     if not item or item["student_id"] != session["user_id"]:
         abort(404)
+    if item["status"] != "in_progress":
+        return jsonify(error="This attempt has already been submitted."), 409
     attempt.submit(attempt_id)
     return redirect(url_for("student.result", attempt_id=attempt_id))
-

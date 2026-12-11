@@ -4,17 +4,30 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 
 from database.db import get_db
 from models import question, quiz
-from models.attempt import for_quiz
+from models.attempt import for_quiz, result_breakdown
 from routes.common import roles_required
+from utils.validation import clean_text, optional_datetime, positive_int
 
 bp = Blueprint("teacher", __name__, url_prefix="/teacher")
 
 
 def _question_data(form):
-    values = {key: form.get(key, "").strip() for key in ("question_text", "option_a", "option_b", "option_c", "option_d", "correct_option")}
-    if not all(values.values()) or values["correct_option"] not in "ABCD":
+    values = {key: clean_text(form.get(key), max_length=1000) for key in ("question_text", "option_a", "option_b", "option_c", "option_d", "correct_option")}
+    if values["correct_option"] not in "ABCD":
         raise ValueError("invalid question")
     return values
+
+
+def _quiz_data(form, total_marks=0):
+    """Normalize and validate the quiz form shared by create/edit."""
+    title = clean_text(form.get("title"), max_length=160)
+    description = clean_text(form.get("description"), required=False, max_length=2000)
+    duration = positive_int(form.get("duration_minutes"), maximum=1440)
+    start = optional_datetime(form.get("available_from"))
+    end = optional_datetime(form.get("available_until"))
+    if start and end and end < start:
+        raise ValueError("Availability dates are out of order.")
+    return {"title": title, "description": description, "duration_minutes": duration, "total_marks": total_marks, "available_from": start, "available_until": end}
 
 
 @bp.get("/")
@@ -72,11 +85,10 @@ def delete_question(question_id):
 def create_quiz():
     if request.method == "POST":
         try:
-            duration = int(request.form["duration_minutes"])
             marks = int(request.form.get("total_marks", 0))
-            if duration < 1 or marks < 0 or not request.form["title"].strip():
+            if marks < 0:
                 raise ValueError
-            quiz.create(session["user_id"], {"title": request.form["title"].strip(), "description": request.form.get("description", "").strip(), "duration_minutes": duration, "total_marks": marks, "available_from": request.form.get("available_from"), "available_until": request.form.get("available_until")})
+            quiz.create(session["user_id"], _quiz_data(request.form, marks))
             flash("Quiz created. Add questions from the quiz editor.", "success")
             return redirect(url_for("teacher.dashboard"))
         except (KeyError, ValueError):
@@ -100,10 +112,7 @@ def edit_quiz(quiz_id):
         abort(404)
     if request.method == "POST":
         try:
-            duration = int(request.form["duration_minutes"])
-            if duration < 1 or not request.form["title"].strip():
-                raise ValueError
-            quiz.update(quiz_id, session["user_id"], {"title": request.form["title"].strip(), "description": request.form.get("description", "").strip(), "duration_minutes": duration, "total_marks": item["total_marks"], "available_from": request.form.get("available_from"), "available_until": request.form.get("available_until")})
+            quiz.update(quiz_id, session["user_id"], _quiz_data(request.form, item["total_marks"]))
             return redirect(url_for("teacher.dashboard"))
         except (KeyError, ValueError):
             flash("Provide a valid title and duration.", "error")
@@ -145,5 +154,4 @@ def attempt_detail(attempt_id):
     row = get_db().execute("SELECT a.*, q.title, q.total_marks, u.full_name, u.email FROM attempts a JOIN quizzes q ON q.id = a.quiz_id JOIN users u ON u.id = a.student_id WHERE a.id = ? AND q.teacher_id = ?", (attempt_id, session["user_id"])).fetchone()
     if not row:
         abort(404)
-    from models.attempt import result_breakdown
     return render_template("teacher/attempt_detail.html", attempt=row, breakdown=result_breakdown(attempt_id))

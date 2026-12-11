@@ -1,10 +1,11 @@
 """Registration and session authentication routes."""
 
-import re
+import sqlite3
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from models.user import authenticate, create, get_by_email
+from utils.validation import clean_text, valid_email
 
 bp = Blueprint("auth", __name__)
 
@@ -15,14 +16,23 @@ def register():
         name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-        if not name or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(password) < 8:
+        try:
+            name = clean_text(name, max_length=120)
+            email = valid_email(email)
+        except ValueError:
+            email = ""
+        if not name or not email or len(password) < 8 or len(password) > 128:
             flash("Enter a valid name, email, and password of at least 8 characters.", "error")
         elif get_by_email(email):
             flash("An account with that email already exists.", "error")
         else:
-            create(name, email, password, "student")
-            flash("Registration complete. Please log in.", "success")
-            return redirect(url_for("auth.login"))
+            try:
+                create(name, email, password, "student")
+            except sqlite3.IntegrityError:
+                flash("An account with that email already exists.", "error")
+            else:
+                flash("Registration complete. Please log in.", "success")
+                return redirect(url_for("auth.login"))
     return render_template("auth/register.html")
 
 
@@ -44,4 +54,3 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("auth.login"))
-

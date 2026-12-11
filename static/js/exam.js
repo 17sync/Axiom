@@ -44,7 +44,7 @@
     saveStatus.className = "save-status saving";
     try {
       const response = await fetch(`/quiz/attempts/${input.dataset.attemptId || window.examAttemptId}/answers`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content },
         body: JSON.stringify({ question_id: input.dataset.questionId, selected_option: input.value })
       });
       if (!response.ok) throw new Error("Unable to save answer");

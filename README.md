@@ -1,8 +1,6 @@
-# Axiom — Online Examination and Quiz Portal
+# Axiom
 
 Axiom is a Python and Flask web application for creating, delivering, and assessing university quizzes and examinations. It gives administrators control over accounts, teachers tools for building assessments, and students a secure workspace for timed attempts and results.
-
-> **Project status:** Semester-project source and documentation. The application, tests, and deployment instructions are present, but tests and deployment have not been executed in the restricted development environment.
 
 ## Project overview
 

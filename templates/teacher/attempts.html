@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>Attempts: {{ quiz.title }}</h1><table><tr><th>Student</th><th>Status</th><th>Score</th><th>Percentage</th></tr>{% for item in attempts %}<tr><td>{{ item.full_name }}</td><td>{{ item.status }}</td><td>{{ item.score }}</td><td>{{ item.percentage }}%</td></tr>{% endfor %}</table>{% endblock %}
+

@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>Student dashboard</h1><h2>Quizzes</h2>{% for item in quizzes %}<article><h3>{{ item.title }}</h3><p>{{ item.description }}</p>{% if item.is_published %}<form method="post" action="{{ url_for('quiz.start', quiz_id=item.id) }}"><button>Start examination</button></form>{% endif %}</article>{% endfor %}<h2>Previous attempts</h2>{% for item in attempts %}<p><a href="{{ url_for('student.result', attempt_id=item.id) }}">{{ item.title }}</a> — {{ item.status }} — {{ item.percentage or 0 }}%</p>{% endfor %}{% endblock %}
+

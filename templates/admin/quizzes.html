@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>All quizzes</h1>{% for item in quizzes %}<article><h2>{{ item.title }}</h2><p>Teacher: {{ item.teacher_name }} · {{ 'Published' if item.is_published else 'Draft' }}</p></article>{% else %}<p>No quizzes yet.</p>{% endfor %}{% endblock %}
+

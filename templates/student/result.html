@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>{{ attempt.title }} result</h1><p>Status: {{ attempt.status }}</p><p>Score: {{ attempt.score or 0 }} / {{ attempt.total_marks }}</p><p>Percentage: {{ attempt.percentage or 0 }}%</p>{% endblock %}
+

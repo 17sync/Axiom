@@ -55,3 +55,16 @@ def submit(attempt_id):
 def is_past_deadline(attempt):
     return _now() >= datetime.fromisoformat(attempt["deadline_at"])
 
+
+def result_breakdown(attempt_id):
+    """Return correct and incorrect answer counts after an attempt is graded."""
+    db = get_db()
+    row = db.execute("""SELECT
+        SUM(CASE WHEN aa.selected_option = q.correct_option THEN 1 ELSE 0 END) AS correct,
+        SUM(CASE WHEN aa.selected_option IS NOT NULL AND aa.selected_option != q.correct_option THEN 1 ELSE 0 END) AS incorrect,
+        SUM(CASE WHEN aa.selected_option IS NULL THEN 1 ELSE 0 END) AS unanswered
+        FROM attempts a JOIN quiz_questions qq ON qq.quiz_id = a.quiz_id
+        JOIN questions q ON q.id = qq.question_id
+        LEFT JOIN attempt_answers aa ON aa.attempt_id = a.id AND aa.question_id = q.id
+        WHERE a.id = ?""", (attempt_id,)).fetchone()
+    return {key: row[key] or 0 for key in ("correct", "incorrect", "unanswered")}

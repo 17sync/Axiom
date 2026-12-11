@@ -1,8 +1,22 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Axiom{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
-<body>
-<nav><a href="{{ url_for('index') }}">Axiom</a>{% if current_user %}<span>{{ current_user.full_name }} ({{ current_user.role }})</span><a href="{{ url_for('auth.logout') }}">Log out</a>{% else %}<a href="{{ url_for('auth.login') }}">Log in</a><a href="{{ url_for('auth.register') }}">Register</a>{% endif %}</nav>
-<main>{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Axiom{% endblock %} · Axiom</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">A</span><span>Axiom</span></a>
+    {% if current_user %}
+    <div class="topbar-actions"><span class="user-chip"><span class="avatar">{{ current_user.full_name[0]|upper }}</span><span class="user-chip-copy"><strong>{{ current_user.full_name }}</strong><small>{{ current_user.role|capitalize }}</small></span></span><a class="button button-ghost button-small" href="{{ url_for('auth.logout') }}">Log out</a></div>
+    {% else %}<div class="topbar-actions"><a href="{{ url_for('auth.login') }}">Log in</a><a class="button button-primary button-small" href="{{ url_for('auth.register') }}">Create account</a></div>{% endif %}
+  </header>
+  {% if current_user %}<div class="app-shell"><aside class="sidebar"><p class="sidebar-label">Workspace</p>{% if current_user.role == 'student' %}<a class="nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}" href="{{ url_for('student.dashboard') }}"><span>⌂</span>Overview</a>{% elif current_user.role == 'teacher' %}<a class="nav-link {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}" href="{{ url_for('teacher.dashboard') }}"><span>⌂</span>Overview</a><a class="nav-link {% if request.endpoint in ('teacher.create_quiz', 'teacher.edit_quiz') %}active{% endif %}" href="{{ url_for('teacher.create_quiz') }}"><span>＋</span>New quiz</a><a class="nav-link {% if request.endpoint in ('teacher.create_question', 'teacher.edit_question') %}active{% endif %}" href="{{ url_for('teacher.create_question') }}"><span>☷</span>Question bank</a>{% else %}<a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}"><span>⌂</span>Overview</a><a class="nav-link {% if request.endpoint == 'admin.quizzes' %}active{% endif %}" href="{{ url_for('admin.quizzes') }}"><span>▤</span>All quizzes</a>{% endif %}<div class="sidebar-bottom"><p class="sidebar-label">Account</p><a class="nav-link" href="{{ url_for('auth.logout') }}"><span>↪</span>Sign out</a></div></aside><main class="main-content">{% else %}<main class="public-content">{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}"><span>{{ '✓' if category == 'success' else '!' }}</span>{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>{% if current_user %}</div>{% endif %}
+  <footer class="footer"><span>© 2025 Axiom Examination Portal</span><span>Built for focused learning.</span></footer>
+  {% block scripts %}{% endblock %}
 </body></html>
-

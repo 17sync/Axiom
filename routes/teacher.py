@@ -20,7 +20,15 @@ def _question_data(form):
 @bp.get("/")
 @roles_required("teacher")
 def dashboard():
-    return render_template("teacher/dashboard.html", quizzes=quiz.list_for_teacher(session["user_id"]), questions=question.list_for_teacher(session["user_id"]))
+    db = get_db()
+    teacher_id = session["user_id"]
+    stats = {
+        "quizzes": db.execute("SELECT COUNT(*) FROM quizzes WHERE teacher_id = ?", (teacher_id,)).fetchone()[0],
+        "published": db.execute("SELECT COUNT(*) FROM quizzes WHERE teacher_id = ? AND is_published = 1", (teacher_id,)).fetchone()[0],
+        "attempts": db.execute("SELECT COUNT(*) FROM attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.teacher_id = ?", (teacher_id,)).fetchone()[0],
+        "average": db.execute("SELECT COALESCE(AVG(a.percentage), 0) FROM attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE q.teacher_id = ? AND a.status != 'in_progress'", (teacher_id,)).fetchone()[0],
+    }
+    return render_template("teacher/dashboard.html", stats=stats, quizzes=quiz.list_for_teacher(teacher_id), questions=question.list_for_teacher(teacher_id))
 
 
 @bp.route("/questions/new", methods=("GET", "POST"))
@@ -129,3 +137,13 @@ def attempts(quiz_id):
     if not item or item["teacher_id"] != session["user_id"]:
         abort(404)
     return render_template("teacher/attempts.html", quiz=item, attempts=for_quiz(quiz_id))
+
+
+@bp.get("/attempts/<int:attempt_id>")
+@roles_required("teacher")
+def attempt_detail(attempt_id):
+    row = get_db().execute("SELECT a.*, q.title, q.total_marks, u.full_name, u.email FROM attempts a JOIN quizzes q ON q.id = a.quiz_id JOIN users u ON u.id = a.student_id WHERE a.id = ? AND q.teacher_id = ?", (attempt_id, session["user_id"])).fetchone()
+    if not row:
+        abort(404)
+    from models.attempt import result_breakdown
+    return render_template("teacher/attempt_detail.html", attempt=row, breakdown=result_breakdown(attempt_id))

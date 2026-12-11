@@ -13,8 +13,14 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 @roles_required("admin")
 def dashboard():
     db = get_db()
-    stats = {"users": db.execute("SELECT COUNT(*) FROM users").fetchone()[0], "quizzes": db.execute("SELECT COUNT(*) FROM quizzes").fetchone()[0], "attempts": db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]}
-    return render_template("admin/dashboard.html", stats=stats, users=list_all())
+    stats = {
+        "users": db.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+        "students": db.execute("SELECT COUNT(*) FROM users WHERE role = 'student'").fetchone()[0],
+        "teachers": db.execute("SELECT COUNT(*) FROM users WHERE role = 'teacher'").fetchone()[0],
+        "quizzes": db.execute("SELECT COUNT(*) FROM quizzes").fetchone()[0],
+    }
+    recent_users = db.execute("SELECT * FROM users ORDER BY created_at DESC, id DESC LIMIT 5").fetchall()
+    return render_template("admin/dashboard.html", stats=stats, users=list_all(), recent_users=recent_users)
 
 
 @bp.route("/users/new", methods=("GET", "POST"))
@@ -57,4 +63,3 @@ def delete_user(user_id):
 def quizzes():
     rows = get_db().execute("SELECT q.*, u.full_name AS teacher_name FROM quizzes q JOIN users u ON u.id = q.teacher_id ORDER BY q.created_at DESC").fetchall()
     return render_template("admin/quizzes.html", quizzes=rows)
-
